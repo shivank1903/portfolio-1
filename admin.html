@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Admin panel for Shivank Pathak portfolio" />
+  <title>Portfolio Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="admin-page">
+  <header class="site-header glass">
+    <div class="container nav-wrap">
+      <a href="index.html" class="brand">SP</a>
+      <h1 class="admin-title">Portfolio Admin</h1>
+      <button id="themeToggle" class="theme-toggle" aria-label="Toggle color theme">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container admin-container">
+      <section id="loginSection" class="card admin-card">
+        <h2>Admin Login</h2>
+        <p class="hint">Use credentials to manage portfolio items.</p>
+        <form id="loginForm" class="stack">
+          <label>Username<input type="text" id="username" required /></label>
+          <label>Password<input type="password" id="password" required /></label>
+          <button class="btn btn-primary" type="submit">Login</button>
+          <p class="hint">Default: username <strong>admin</strong>, password <strong>design123</strong></p>
+          <p id="loginMsg" class="error-text"></p>
+        </form>
+      </section>
+
+      <section id="dashboardSection" class="admin-dashboard hidden">
+        <div class="dashboard-head">
+          <h2>Manage Portfolio</h2>
+          <button id="logoutBtn" class="btn btn-ghost">Logout</button>
+        </div>
+
+        <form id="itemForm" class="card admin-card stack">
+          <input type="hidden" id="itemId" />
+          <label>Title<input type="text" id="itemTitle" required /></label>
+          <label>Instagram URL<input type="url" id="itemUrl" required placeholder="https://www.instagram.com/p/POST_ID/" /></label>
+          <label>Category
+            <select id="itemCategory" required>
+              <option value="">Select category</option>
+              <option>Social Media Posts</option>
+              <option>Instagram Carousel</option>
+              <option>Reels Covers</option>
+              <option>Video Creatives</option>
+              <option>Promotional Graphics</option>
+              <option>Brand Campaigns</option>
+              <option>Ad Creatives</option>
+            </select>
+          </label>
+          <label>Upload Thumbnail (Optional)
+            <input type="file" id="itemThumbnailFile" accept="image/*" />
+          </label>
+          <label>OR Thumbnail URL (Optional)
+            <input type="url" id="itemThumbnailUrl" placeholder="https://..." />
+          </label>
+          <div class="form-row">
+            <button class="btn btn-primary" type="submit" id="saveBtn">Add Item</button>
+            <button class="btn btn-secondary" type="button" id="resetBtn">Reset</button>
+          </div>
+        </form>
+
+        <section class="card admin-card">
+          <h3>Current Portfolio Items</h3>
+          <div id="itemsList" class="items-list"></div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>
