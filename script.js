@@ -76,14 +76,31 @@ function parseInstagramUrl(url) {
 }
 
 function generateInstagramThumbnail(url, customThumbnail) {
-  if (customThumbnail) return customThumbnail;
-  const { type, id } = parseInstagramUrl(url);
-  if (!id) return '';
-  // As requested: https://www.instagram.com/p/{POST_ID}/media/?size=l
-  if (type === 'p') {
-    return `https://www.instagram.com/p/${id}/media/?size=l`;
+  const candidates = getInstagramThumbnailCandidates(url, customThumbnail);
+  return candidates[0] || '';
+}
+
+function getInstagramThumbnailCandidates(url, customThumbnail) {
+  const { id } = parseInstagramUrl(url);
+  const candidates = [];
+
+  if (customThumbnail) {
+    candidates.push(customThumbnail);
   }
-  return `https://www.instagram.com/reel/${id}/media/?size=l`;
+
+  if (!id) {
+    return candidates;
+  }
+
+  // Try multiple public patterns because Chrome/mobile can fail for reels on one pattern.
+  candidates.push(`https://www.instagram.com/p/${id}/media/?size=l`);
+  candidates.push(`https://www.instagram.com/p/${id}/media/?size=m`);
+  candidates.push(`https://www.instagram.com/p/${id}/media/?size=t`);
+  candidates.push(`https://www.instagram.com/reel/${id}/media/?size=l`);
+  candidates.push(`https://www.instagram.com/reel/${id}/media/?size=m`);
+  candidates.push(`https://www.instagram.com/reel/${id}/media/?size=t`);
+
+  return [...new Set(candidates.filter(Boolean))];
 }
 
 function createFallbackThumbnail(title, category) {
@@ -181,12 +198,20 @@ function renderPortfolio() {
     : portfolioItems.filter((item) => item.category === activeFilter);
 
   portfolioGrid.innerHTML = filtered.map((item) => {
+    const { type } = parseInstagramUrl(item.url);
+    const normalizedCategory = (item.category || '').toLowerCase();
+    const useEmbedPreview = type === 'reel'
+      || normalizedCategory.includes('reel')
+      || normalizedCategory.includes('carousel')
+      || normalizedCategory.includes('video');
+    const thumbnailCandidates = getInstagramThumbnailCandidates(item.url, item.thumbnail);
+    const thumb = thumbnailCandidates[0] || '';
     const embedUrl = getEmbedUrl(item.url);
     const fallback = createFallbackThumbnail(item.title, item.category);
     return `
       <article class="card portfolio-card reveal" data-id="${item.id}">
         <div class="portfolio-thumb-wrap">
-          ${embedUrl ? `
+          ${useEmbedPreview && embedUrl ? `
             <iframe
               class="portfolio-preview-frame"
               src="${embedUrl}"
@@ -196,7 +221,18 @@ function renderPortfolio() {
               referrerpolicy="strict-origin-when-cross-origin"
               tabindex="-1"
             ></iframe>
-          ` : `<img class="portfolio-thumb" loading="lazy" src="${fallback}" alt="${item.title}" />`}
+          ` : `
+            <img
+              class="portfolio-thumb"
+              loading="lazy"
+              src="${thumb || fallback}"
+              data-fallback="${fallback}"
+              data-candidates="${encodeURIComponent(JSON.stringify(thumbnailCandidates))}"
+              data-candidate-index="0"
+              alt="${item.title}"
+              referrerpolicy="no-referrer"
+            />
+          `}
           <div class="portfolio-overlay"></div>
         </div>
         <div class="portfolio-info">
@@ -206,6 +242,31 @@ function renderPortfolio() {
       </article>
     `;
   }).join('');
+
+  portfolioGrid.querySelectorAll('.portfolio-thumb').forEach((img) => {
+    img.addEventListener('error', function onThumbError() {
+      let candidates = [];
+      try {
+        const raw = img.getAttribute('data-candidates') || '';
+        candidates = raw ? JSON.parse(decodeURIComponent(raw)) : [];
+      } catch {
+        candidates = [];
+      }
+
+      const currentIndex = Number.parseInt(img.getAttribute('data-candidate-index') || '0', 10);
+      const nextIndex = Number.isNaN(currentIndex) ? 1 : currentIndex + 1;
+
+      if (nextIndex < candidates.length) {
+        img.setAttribute('data-candidate-index', String(nextIndex));
+        img.src = candidates[nextIndex];
+        return;
+      }
+
+      const fallback = img.getAttribute('data-fallback');
+      if (!fallback || img.src === fallback) return;
+      img.src = fallback;
+    });
+  });
 
   portfolioGrid.querySelectorAll('.portfolio-card').forEach((card) => {
     card.addEventListener('click', () => {
@@ -280,9 +341,8 @@ function observeReveals() {
 }
 
 function initSectionReveals() {
-  document.querySelectorAll('main .section').forEach((section) => {
-    section.classList.add('reveal-section');
-  });
+  // Keep section containers always visible for cross-browser stability.
+  // Element-level `.reveal` animations still run on child blocks.
 }
 
 function updateActiveNavLink() {

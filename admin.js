@@ -48,12 +48,10 @@ function parseInstagramUrl(url) {
 }
 
 function buildThumbnail(url) {
-  const { type, id } = parseInstagramUrl(url);
+  const { id } = parseInstagramUrl(url);
   if (!id) return '';
-  if (type === 'p') {
-    return `https://www.instagram.com/p/${id}/media/?size=l`;
-  }
-  return `https://www.instagram.com/reel/${id}/media/?size=l`;
+  // Prefer /p/ pattern for broader browser compatibility.
+  return `https://www.instagram.com/p/${id}/media/?size=l`;
 }
 
 function applyTheme(theme) {
